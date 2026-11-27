@@ -1,6 +1,6 @@
 {
   "name": "code-tok",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Code review as TikTok: scroll AI review findings in a vertical feed, pick the ones to post as PR comments (GitHub and Azure DevOps).",
   "author": {
     "name": "czaplickik",

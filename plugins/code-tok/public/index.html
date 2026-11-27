@@ -639,6 +639,12 @@ async function init() {
   };
   feed.addEventListener('scroll', updateCurrent, { passive: true });
   window.addEventListener('resize', updateCurrent);
+  // Deep links: #3 opens finding 3, #summary opens the summary screen.
+  const hash = location.hash.slice(1);
+  const target = hash === 'summary' ? items.length : parseInt(hash, 10) - 1;
+  if (Number.isInteger(target) && target >= 0) {
+    document.querySelectorAll('.clip')[Math.min(target, items.length) + 1]?.scrollIntoView({ behavior: 'instant' });
+  }
   updateCurrent();
 
   feed.addEventListener('click', (e) => {

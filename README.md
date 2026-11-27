@@ -4,6 +4,21 @@ Code review as TikTok. A Claude Code plugin that reviews a pull request, then sh
 
 Works with **GitHub** and **Azure DevOps** pull requests, and with a plain local diff.
 
+![A finding card marked for a PR comment and "waiting for author"](docs/screenshots/02-finding.png)
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/01-intro.png" alt="Intro card with PR title, author, branches, size and severity breakdown"></td>
+    <td><img src="docs/screenshots/03-summary.png" alt="Summary screen listing the comments and vote going to the PR"></td>
+    <td><img src="docs/screenshots/04-sent.png" alt="Waiting screen after sending: nothing left to scroll"></td>
+  </tr>
+  <tr>
+    <td align="center">Intro card</td>
+    <td align="center">Summary before sending</td>
+    <td align="center">Waiting for the next review</td>
+  </tr>
+</table>
+
 ## Install
 
 ```bash
