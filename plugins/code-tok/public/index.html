@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeTok</title>
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --muted: rgba(255,255,255,.65);
+    --pink: #fe2c55;
+    --cyan: #25f4ee;
+    --sheet: #121212;
+    --line: rgba(255,255,255,.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+
+  .app { display: flex; height: 100%; }
+  .sidebar { width: 300px; padding: 20px 16px 16px; border-right: 1px solid var(--line); flex-shrink: 0;
+    display: flex; flex-direction: column; gap: 16px; min-height: 0; background: #07080a; }
+  .logo { font-weight: 800; font-size: 26px; letter-spacing: -.5px; padding: 0 4px; color: #fff;
+    text-shadow: -1px 0 0 rgba(37,244,238,.85), 1px 0 0 rgba(254,44,85,.85); }
+  @media (max-width: 900px) { .sidebar { display: none; } }
+
+  .pr-card { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--muted); }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); display: inline-block; }
+  .pr-card .t { font-weight: 800; font-size: 16px; line-height: 1.25; margin: 8px 0 6px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pr-card .r { font-size: 13px; color: var(--muted); }
+  .pr-card .r a { color: var(--cyan); }
+  .pr-card .who { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
+  .mini-av { width: 24px; height: 24px; border-radius: 50%; background: #333; overflow: hidden; display: grid; place-items: center;
+    font-size: 10px; font-weight: 800; flex-shrink: 0; }
+  .mini-av img { width: 100%; height: 100%; object-fit: cover; }
+
+  .prog-h { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .prog-h b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--pink)); transition: width .3s; }
+  .counts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .count { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); }
+  .count b { color: var(--fg); }
+  .count.hl { background: rgba(254,44,85,.15); color: #ffb3c2; }
+  .count.hl b { color: var(--pink); }
+
+  .side-h { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 0 4px; margin-bottom: -8px; }
+  .side-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; scrollbar-width: thin; }
+  .si { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 8px 10px; border-radius: 8px; width: 100%; }
+  .si:hover { background: rgba(255,255,255,.05); }
+  .si.cur { background: rgba(255,255,255,.09); }
+  .si .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; background: #888; }
+  .si .dot.blocker { background: var(--pink); } .si .dot.important { background: #ff9f0a; } .si .dot.nit { background: #8e5cf6; }
+  .si .tx { flex: 1; min-width: 0; }
+  .si .tt { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .si .ff { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, Menlo, monospace; }
+  .si .pk { font-size: 10px; font-weight: 800; color: var(--pink); margin-top: 3px; display: none; }
+  .si.on .pk { display: block; }
+
+  #side { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+
+  /* sent overlay + waiting screen */
+  .sent { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(0,0,0,.75);
+    backdrop-filter: blur(6px); animation: fade .2s; }
+  .sent .box { text-align: center; }
+  .sent .plane { font-size: 64px; animation: fly 1.3s cubic-bezier(.5,0,.2,1) forwards; }
+  .sent h3 { margin: 12px 0 4px; font-size: 22px; }
+  .sent p { margin: 0; color: var(--muted); }
+  @keyframes fly { 0% { transform: translate(0,0) rotate(0); } 40% { transform: translate(0,-6px) rotate(-8deg); }
+    100% { transform: translate(260px,-320px) rotate(20deg) scale(.4); opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+  .wait { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }
+  .wait .zero { font-size: 120px; font-weight: 900; line-height: 1; letter-spacing: -4px;
+    background: linear-gradient(135deg, var(--cyan), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .wait h2 { margin: 8px 0 6px; font-size: 26px; }
+  .wait p { margin: 0; color: var(--muted); max-width: 340px; line-height: 1.5; }
+  .wait code { color: var(--fg); background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 4px; }
+  .pulse { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 13px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+  .pulse i { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .last { margin-top: 26px; font-size: 12px; color: var(--muted); }
+
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 12px; color: var(--muted); align-items: center;
+    padding: 12px 4px 0; border-top: 1px solid var(--line); }
+  .kbd { display: inline-block; min-width: 20px; text-align: center; border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 5px; font-size: 11px; color: var(--fg); margin-right: 2px; }
+
+  .stage { flex: 1; position: relative; display: flex; justify-content: center; }
+  .counter { position: absolute; top: 18px; right: 16px; z-index: 5; font-size: 13px; color: var(--muted); }
+
+  .feed { height: 100%; width: 100%; max-width: 560px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+  .feed::-webkit-scrollbar { display: none; }
+  .clip { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; position: relative; padding: 12px 0; }
+  .video { position: relative; height: 100%; border-radius: 12px; overflow: hidden; margin: 0 72px 0 12px;
+    display: flex; flex-direction: column; justify-content: center; user-select: none; }
+  @media (max-width: 520px) { .video { margin: 0 60px 0 0; border-radius: 0; } .clip { padding: 0; } }
+  .video.blocker   { background: radial-gradient(120% 80% at 50% 20%, #5a0d1a, #120306 70%); }
+  .video.important { background: radial-gradient(120% 80% at 50% 20%, #5a3a0d, #120b03 70%); }
+  .video.nit       { background: radial-gradient(120% 80% at 50% 20%, #3b1561, #0b0412 70%); }
+
+  .code { margin: 0 16px 170px; background: rgba(0,0,0,.55); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 0; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; }
+  .code .ln { padding: 0 14px 0 28px; text-indent: -14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code .add { background: rgba(37,244,238,.12); color: #b8fffc; }
+  .code .del { background: rgba(254,44,85,.15); color: #ffc2cf; }
+  .code .file { color: var(--muted); padding: 0 14px 8px; font-size: 12px; }
+  .big-title { margin: 0 20px 18px; font-size: 26px; font-weight: 800; line-height: 1.15; text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+
+  .caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 16px 16px;
+    background: linear-gradient(transparent, rgba(0,0,0,.85)); }
+  .file-line { font-weight: 700; font-size: 16px; }
+  .file-line small { font-weight: 400; color: var(--muted); }
+  .change { margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .desc { margin: 6px 0; font-size: 14px; line-height: 1.4; }
+  .desc.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { font-weight: 700; font-size: 14px; }
+  .tags { font-weight: 700; font-size: 14px; margin-top: 4px; }
+
+  .rail { position: absolute; right: 8px; bottom: 40px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  @media (max-width: 520px) { .rail { right: 4px; } }
+  .avatar { width: 50px; height: 50px; border-radius: 50%; background: #333; border: 2px solid #fff; overflow: hidden;
+    display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .act { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 600; gap: 4px; text-align: center; max-width: 64px; }
+  .act .ic { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.12); display: grid; place-items: center;
+    transition: transform .15s, background .15s; }
+  .act:active .ic { transform: scale(.85); }
+  .act.on .ic { background: var(--pink); animation: pop .35s; }
+  .act.vote.on .ic { background: #ff9f0a; }
+  .vstamp { position: absolute; top: 104px; right: 20px; transform: rotate(-6deg); border: 3px solid #ff9f0a; color: #ff9f0a;
+    font-weight: 900; font-size: 16px; padding: 3px 9px; border-radius: 6px; opacity: 0; transition: opacity .2s; z-index: 2; }
+  .waited .vstamp { opacity: 1; }
+  .si .pw { font-size: 10px; font-weight: 800; color: #ff9f0a; margin-top: 2px; display: none; }
+  .si.wt .pw { display: block; }
+  .count.vt { background: rgba(255,159,10,.15); color: #ffd08a; }
+  .pc.vote { --sevc: #ff9f0a; }
+  .act .glyph-check { display: none; }
+  .act.on .glyph-plus { display: none; }
+  .act.on .glyph-check { display: inline; }
+  @keyframes pop { 50% { transform: scale(1.3); } }
+
+
+  .badge { position: absolute; top: 16px; left: 16px; font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 4px; }
+  .badge.blocker { background: var(--pink); }
+  .badge.important { background: #ff9f0a; color: #000; }
+  .badge.nit { background: #8e5cf6; }
+  .stamp { position: absolute; top: 50px; right: 20px; transform: rotate(12deg); border: 3px solid var(--pink); color: var(--pink);
+    font-weight: 900; font-size: 20px; padding: 4px 10px; border-radius: 6px; opacity: 0; transition: opacity .2s; }
+  .picked .stamp { opacity: 1; }
+
+  /* intro card */
+  .intro { background: radial-gradient(90% 60% at 15% 0%, rgba(37,244,238,.28), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgba(254,44,85,.3), transparent 60%), #0a0c10;
+    justify-content: center; padding: 22px 22px 70px; }
+  .intro .chip { color: rgba(255,255,255,.8); }
+  .intro h1 { font-size: 30px; line-height: 1.12; margin: 12px 0 16px; font-weight: 900; }
+  .intro .by { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .intro .by .mini-av { width: 32px; height: 32px; font-size: 12px; }
+  .intro .by small { color: var(--muted); display: block; font-size: 12px; }
+  .branch { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 6px 10px; border-radius: 8px;
+    background: rgba(0,0,0,.4); border: 1px solid var(--line); font: 12px ui-monospace, Menlo, monospace; max-width: 100%;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .branch span { color: var(--muted); }
+  .sizes { display: flex; gap: 18px; margin-top: 18px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .sizes b { font-size: 20px; display: block; }
+  .sizes .add b { color: var(--cyan); } .sizes .del b { color: var(--pink); }
+  .sizes span { color: var(--muted); font-size: 12px; }
+  .about { margin-top: 20px; }
+  .about .h { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .about p { margin: 0; font-size: 15px; line-height: 1.45; }
+  .sevs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 20px; }
+  .sevs .badge { position: static; }
+  .swipe { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 13px; color: var(--muted); }
+  .swipe i { display: block; font-style: normal; font-size: 20px; animation: bob 1.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(6px); } }
+
+  /* end screen */
+  .end { height: 100%; margin: 0 12px; border-radius: 12px; padding: 28px 20px 20px; display: flex; flex-direction: column;
+    background: radial-gradient(120% 60% at 50% 0%, #1d2b3a, #05070a 70%); overflow: hidden; }
+  @media (max-width: 520px) { .end { margin: 0; border-radius: 0; } }
+  .end .check { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--cyan), var(--pink)); font-size: 28px; font-weight: 900; color: #000; }
+  .end h2 { font-size: 24px; margin: 0; text-align: center; }
+  .end .sub { color: var(--muted); margin: 6px 0 18px; text-align: center; font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+  .stat { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px; text-align: center; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .stat.hl b { color: var(--pink); }
+  .list-h { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 8px; }
+  .list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .pc { text-align: left; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-left: 4px solid var(--sevc, #888);
+    border-radius: 8px; padding: 10px 12px; width: 100%; }
+  .pc:hover { background: rgba(255,255,255,.09); }
+  .pc.blocker { --sevc: var(--pink); } .pc.important { --sevc: #ff9f0a; } .pc.nit { --sevc: #8e5cf6; }
+  .pc .t { font-weight: 700; font-size: 14px; }
+  .pc .f { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: ui-monospace, Menlo, monospace; }
+  .pc .c { font-size: 13px; margin-top: 6px; color: rgba(255,255,255,.85); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 24px 8px; border: 1px dashed var(--line); border-radius: 10px; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .cta { background: var(--pink); color: #fff; font-weight: 700; padding: 12px 20px; border-radius: 8px; }
+  .actions .cta { flex: 1; }
+  .ghost { border: 1px solid var(--line); padding: 12px 16px; border-radius: 8px; font-weight: 600; }
+  .foot { font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; }
+
+  /* comment editor sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 20; display: none; }
+  .sheet { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 100%); width: 100%; max-width: 560px;
+    background: var(--sheet); border-radius: 12px 12px 0 0; z-index: 21; transition: transform .25s; display: flex; flex-direction: column; }
+  .sheet.open { transform: translate(-50%, 0); }
+  .sheet-bg.open { display: block; }
+  .sheet header { padding: 14px; text-align: center; font-weight: 700; font-size: 14px; border-bottom: 1px solid var(--line); position: relative; }
+  .sheet header button { position: absolute; right: 14px; top: 10px; font-size: 20px; }
+  .sheet .body { padding: 14px; }
+  .sheet textarea { width: 100%; min-height: 120px; background: #222; color: var(--fg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px; font-family: inherit; font-size: 14px; line-height: 1.4; resize: vertical; }
+  .sheet .row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 10px; }
+  .sheet .hint { font-size: 12px; color: var(--muted); }
+
+  .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(40,40,40,.95); padding: 10px 16px;
+    border-radius: 6px; font-size: 14px; z-index: 60; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .err { padding: 40px; color: var(--pink); }
+  .err a { color: var(--cyan); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">CodeTok</div>
+    <div id="side"></div>
+    <div class="keys">
+      <span><span class="kbd">↑</span><span class="kbd">↓</span></span><span>scroll</span>
+      <span><span class="kbd">L</span></span><span>comment on PR (or double-click)</span>
+      <span><span class="kbd">E</span></span><span>edit comment text</span>
+      <span><span class="kbd">W</span></span><span>wait for author on this finding</span>
+      <span><span class="kbd">S</span></span><span>go to summary</span>
+      <span><span class="kbd">P</span></span><span>open PR</span>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="counter" id="counter"></div>
+    <div class="feed" id="feed"></div>
+  </main>
+</div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<section class="sheet" id="sheet" aria-label="Edit comment">
+  <header><span id="sheetTitle">PR comment</span><button id="sheetClose" aria-label="Close">×</button></header>
+  <div class="body">
+    <textarea id="draft" aria-label="PR comment text"></textarea>
+    <div class="row">
+      <span class="hint">Will be posted as an inline PR comment.</span>
+      <button class="cta" id="sheetAdd">Add to PR</button>
+    </div>
+  </div>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+const BUBBLE = 'M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4.5 21l4.4-2.3c1 .2 2 .3 3.1.3 5.5 0 10-3.6 10-8s-4.5-8-10-8z';
+const ICON_COMMENT_ADD = `<svg width="28" height="28" viewBox="0 0 24 24"><path d="${BUBBLE}" fill="#fff"/>
+  <path class="glyph-plus" d="M12 7.5v7M8.5 11h7" stroke="#000" stroke-width="2.2" stroke-linecap="round"/>
+  <path class="glyph-check" d="M8.3 11.2l2.5 2.5 4.9-5" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+const ICON_WAIT = `<svg width="28" height="28" viewBox="0 0 24 24"><circle cx="10" cy="7.5" r="4" fill="#fff"/><path d="M2.5 20.5c0-4.2 3.4-7 7.5-7 1.2 0 2.3.2 3.3.7" fill="#fff"/><path d="M2.5 20.5c0-4.2 3.4-7 7.5-7h1v7z" fill="#fff"/>
+  <circle cx="17.5" cy="17" r="5" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M17.5 14.6v2.6l1.8 1.1" stroke="#000" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
+const ICON_SKIP = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5l1.5 1.5l2.5-2.5M3.5 11.5l1.5 1.5l2.5-2.5M3.5 17.5l1.5 1.5l2.5-2.5M11 6h9M11 12h9M11 18h9"/></svg>`;
+function skipBtn() { return `<button class="act" data-act="skip" title="Go to summary (S)" aria-label="Go to summary"><span class="ic">${ICON_SKIP}</span></button>`; }
+const ICON_LINK = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+
+const SEV = {
+  blocker:   { emoji: '🔥', label: 'BLOCKER' },
+  important: { emoji: '⚠️', label: 'IMPORTANT' },
+  nit:       { emoji: '💅', label: 'NIT' },
+};
+
+let review = null, items = [], state = {}, current = 0, editing = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800); }
+
+function provider() {
+  if (review.provider) return review.provider;
+  if (/dev\.azure\.com|visualstudio\.com/.test(review.url || '')) return 'azure';
+  return 'github';
+}
+
+function prUrl(f) {
+  const base = review.url || (provider() === 'github' && review.repo && review.pr ? `https://github.com/${review.repo}/pull/${review.pr}` : null);
+  if (!base || !f) return base;
+  if (provider() === 'azure') return base.split('?')[0] + '?_a=files';
+  return `${base.replace(/\/$/, '')}/files`;
+}
+
+function initials(name) {
+  const parts = String(name || '?').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean);
+  return esc(((parts[0]?.[0] || '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase());
+}
+
+function authorInfo() {
+  const a = review.author || {};
+  const login = typeof a === 'string' ? a : a.login;
+  const name = a.name || login;
+  const gh = provider() === 'github';
+  const src = a.avatarUrl || (gh && login ? `https://github.com/${encodeURIComponent(login)}.png?size=100` : null);
+  const ini = initials(name);
+  const inner = src ? `<img src="${esc(src)}" alt="" onerror="this.replaceWith(document.createTextNode('${ini}'))">` : ini;
+  return { login, name, gh, inner };
+}
+
+function authorAvatar() {
+  const { login, name, gh, inner } = authorInfo();
+  const href = gh && login ? `href="https://github.com/${esc(login)}" target="_blank" rel="noopener"` : '';
+  return `<a class="avatar" ${href} title="PR author: ${esc(name || 'unknown')}">${inner}</a>`;
+}
+
+// ---- sidebar ----
+function renderSide() {
+  const pr = prUrl();
+  const { name, inner } = authorInfo();
+  const prov = provider() === 'azure' ? 'Azure DevOps' : 'GitHub';
+  const card = `
+    <div class="pr-card">
+      <span class="chip"><i></i>${waiting ? 'Inbox' : 'Now reviewing'} · ${prov}</span>
+      <div class="t">${esc(review.title || 'Code review')}</div>
+      <div class="r">${pr ? `<a href="${esc(pr)}" target="_blank" rel="noopener">${esc(review.repo || 'PR')}${review.pr ? ' #' + esc(review.pr) : ''} ↗</a>` : esc(review.repo || 'local diff')}</div>
+      ${name ? `<div class="who"><span class="mini-av">${inner}</span><span>${esc(name)}</span></div>` : ''}
+    </div>`;
+  if (waiting) {
+    $('side').innerHTML = card + `<div class="side-h">Findings</div><div class="side-list"><div class="si"><div class="tx"><div class="tt">No new findings</div><div class="ff">sent to Claude</div></div></div></div>`;
+    return;
+  }
+  $('side').innerHTML = card + `
+    <div>
+      <div class="prog-h"><span>Progress</span><b id="progTxt"></b></div>
+      <div class="bar"><span id="progBar"></span></div>
+      <div class="counts" id="counts"></div>
+    </div>
+    <div class="side-h">Findings</div>
+    <div class="side-list" id="sideList">${items.map((f, i) => `
+      <button class="si" data-goto="${i}">
+        <span class="dot ${esc(f.severity)}"></span>
+        <span class="tx"><div class="tt">${esc(f.title)}</div><div class="ff">${esc((f.file || '').split('/').pop())}${f.line ? ':' + f.line : ''}</div><div class="pk">COMMENT ON PR</div><div class="pw">WAITING FOR AUTHOR</div></span>
+      </button>`).join('')}</div>`;
+  $('sideList').querySelectorAll('[data-goto]').forEach((b) => b.onclick = () => scrollToClip(+b.dataset.goto));
+  updateSide();
+}
+
+function updateSide() {
+  if (waiting || !$('sideList')) return;
+  const seen = Math.max(0, Math.min(current + 1, items.length));
+  $('progTxt').textContent = `${seen} / ${items.length}`;
+  $('progBar').style.width = `${items.length ? (seen / items.length) * 100 : 0}%`;
+  const picked = items.filter((f) => state[f.id]?.picked).length;
+  const by = (s) => items.filter((f) => f.severity === s).length;
+  $('counts').innerHTML = `<span class="count hl"><b>${picked}</b> to comment</span>` + (waitCount() ? `<span class="count vt"><b>${waitCount()}</b> ⏳ ${esc(voteLabel().toLowerCase())}</span>` : '') +
+    ['blocker', 'important', 'nit'].filter((s) => by(s)).map((s) => `<span class="count"><b>${by(s)}</b> ${s}</span>`).join('');
+  $('sideList').querySelectorAll('.si').forEach((el, i) => {
+    el.classList.toggle('cur', i === current);
+    el.classList.toggle('on', !!state[items[i].id]?.picked);
+    el.classList.toggle('wt', !!state[items[i].id]?.wait);
+  });
+  $('sideList').querySelector('.si.cur')?.scrollIntoView({ block: 'nearest' });
+}
+
+// ---- sent + waiting ----
+let waiting = false;
+function showSent(n) {
+  const el = document.createElement('div');
+  el.className = 'sent';
+  el.innerHTML = `<div class="box"><div class="plane">🚀</div><h3>${n ? `${n} comment${n > 1 ? 's' : ''} sent to Claude` : 'Sent to Claude'}</h3><p>Check the chat to confirm posting.</p></div>`;
+  document.body.appendChild(el);
+  setTimeout(() => { el.remove(); showWaiting(n); }, 1500);
+}
+
+function showWaiting(n) {
+  waiting = true;
+  closeSheet();
+  $('counter').textContent = '';
+  $('feed').innerHTML = `
+    <div class="wait">
+      <div class="zero">0</div>
+      <h2>Nothing left to scroll</h2>
+      <p>Feed cleared. Run <code>/code-tok</code> again and the next review lands here on its own.</p>
+      <div class="pulse"><i></i>Waiting for the next CodeTok…</div>
+      <div class="last">Last: ${esc(review.title || 'review')}${review.pr ? ` · PR #${esc(review.pr)}` : ''}${n != null ? ` · ${n} comment${n === 1 ? '' : 's'} sent` : ''}</div>
+    </div>`;
+  renderSide();
+}
+
+// Poll for a new review (new /code-tok run rewrites findings.json or restarts the server).
+function watchForNewReview() {
+  setInterval(async () => {
+    try {
+      const r = await (await fetch('/api/review', { cache: 'no-store' })).json();
+      if (r.key && review && r.key !== review.key) location.reload();
+    } catch { /* server restarting; try again */ }
+  }, 2500);
+}
+
+function ago(iso) {
+  const d = (Date.now() - new Date(iso)) / 86400000;
+  if (!isFinite(d)) return '';
+  if (d < 1) return 'today';
+  if (d < 2) return 'yesterday';
+  if (d < 30) return `${Math.floor(d)} days ago`;
+  if (d < 365) return `${Math.floor(d / 30)} mo ago`;
+  return `${Math.floor(d / 365)} y ago`;
+}
+
+// "@who · when": who last touched this line (git blame), falling back to the PR author.
+function handleHTML(f) {
+  const b = f.blame || {};
+  const prAuthor = typeof review.author === 'string' ? review.author : review.author?.login;
+  const login = b.login || prAuthor;
+  if (!login) return '';
+  const when = b.date ? ago(b.date) : '';
+  const extra = b.login ? [when && `wrote this ${when}`, b.commit && esc(b.commit.slice(0, 7))].filter(Boolean).join(' · ') : 'PR author';
+  return `<div class="file-line">@${esc(login)} <small>· ${extra}</small></div>`;
+}
+
+function renderCode(f) {
+  if (!f.snippet) return '';
+  const lines = f.snippet.replace(/\n$/, '').split('\n').map((l) => {
+    const cls = l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : '';
+    return `<div class="ln ${cls}">${esc(l)}</div>`;
+  }).join('');
+  return `<div class="code"><div class="file">${esc(f.file)}${f.line ? ':' + f.line : ''}</div>${lines}</div>`;
+}
+
+function clipHTML(f, i) {
+  const s = SEV[f.severity] || SEV.important;
+  const tags = (f.tags || []).map((t) => '#' + esc(t.replace(/^#/, ''))).join(' ');
+  const pr = prUrl(f);
+  return `
+  <article class="clip" data-i="${i}">
+    <div class="video ${esc(f.severity)}">
+      <div class="badge ${esc(f.severity)}">${s.emoji} ${s.label}</div>
+      <div class="stamp">COMMENT ON PR</div>
+      <div class="vstamp">WAITING FOR AUTHOR</div>
+      <div class="big-title">${esc(f.title)}</div>
+      ${renderCode(f)}
+      <div class="caption">
+        ${handleHTML(f)}
+        ${f.snippet ? '' : `<div class="file-line"><small>${esc(f.file)}${f.line ? ':' + f.line : ''}</small></div>`}
+        ${f.change ? `<div class="change">Change: ${esc(f.change)}</div>` : ''}
+        <div class="desc">${esc(f.body)}</div>
+        ${tags ? `<div class="tags">${tags}</div>` : ''}
+      </div>
+    </div>
+    <div class="rail">
+      ${authorAvatar()}
+      <button class="act pick" data-act="pick" title="Add as PR comment" aria-label="Add as PR comment"><span class="ic">${ICON_COMMENT_ADD}</span></button>
+      ${voteBtn(f)}
+      ${skipBtn()}
+      ${pr ? `<a class="act" href="${esc(pr)}" target="_blank" rel="noopener" title="Open PR (new tab)" aria-label="Open PR"><span class="ic">${ICON_LINK}</span><span>PR${review.pr ? ' #' + esc(review.pr) : ''}</span></a>` : ''}
+    </div>
+  </article>`;
+}
+
+function introHTML() {
+  const { name, inner } = authorInfo();
+  const prov = provider() === 'azure' ? 'Azure DevOps' : 'GitHub';
+  const pr = prUrl();
+  const st = review.stats || {};
+  const br = (s) => esc(String(s || '').replace(/^refs\/heads\//, ''));
+  const by = (s) => items.filter((f) => f.severity === s).length;
+  const sevs = ['blocker', 'important', 'nit'].filter((s) => by(s))
+    .map((s) => `<span class="badge ${s}">${by(s)} ${SEV[s].emoji} ${SEV[s].label}</span>`).join('');
+  return `
+  <article class="clip intro-clip">
+    <div class="video intro">
+      <span class="chip"><i></i>${review.pr ? `PR #${esc(review.pr)} · ` : ''}${prov}</span>
+      <h1>${esc(review.title || 'Code review')}</h1>
+      ${name ? `<div class="by"><span class="mini-av">${inner}</span><div>${esc(name)}${review.createdAt ? `<small>opened ${ago(review.createdAt)}</small>` : ''}</div></div>` : ''}
+      ${review.sourceBranch ? `<div class="branch">${br(review.sourceBranch)} <span>→</span> ${br(review.targetBranch || 'main')}</div>` : ''}
+      ${st.files != null ? `<div class="sizes">
+        <div><b>${esc(st.files)}</b><span>file${st.files === 1 ? '' : 's'}</span></div>
+        <div class="add"><b>+${esc(st.additions ?? 0)}</b><span>added</span></div>
+        <div class="del"><b>−${esc(st.deletions ?? 0)}</b><span>removed</span></div>
+      </div>` : ''}
+      ${review.summary ? `<div class="about"><div class="h">What it does</div><p>${esc(review.summary)}</p></div>` : ''}
+      <div class="sevs">${sevs || '<span class="badge nit">0 findings</span>'}</div>
+      <div class="swipe"><i>↓</i>${items.length} finding${items.length === 1 ? '' : 's'} · scroll to start</div>
+    </div>
+    <div class="rail">
+      ${authorAvatar()}
+      ${pr ? `<a class="act" href="${esc(pr)}" target="_blank" rel="noopener" title="Open PR (new tab)" aria-label="Open PR"><span class="ic">${ICON_LINK}</span><span>PR${review.pr ? ' #' + esc(review.pr) : ''}</span></a>` : ''}
+    </div>
+  </article>`;
+}
+
+// ---- PR vote (Azure DevOps "Wait for author" / GitHub "Request changes") ----
+// Marked per finding; if any finding is marked, the PR vote gets set.
+function voteLabel() { return provider() === 'azure' ? 'Wait for author' : 'Request changes'; }
+function waitCount() { return items.filter((f) => state[f.id]?.wait).length; }
+function voteBtn(f) {
+  return `<button class="act vote${state[f.id]?.wait ? ' on' : ''}" data-act="vote" title="Mark: ${esc(voteLabel())}" aria-label="Mark: ${esc(voteLabel())}"><span class="ic">${ICON_WAIT}</span></button>`;
+}
+function toggleWait(i) {
+  const f = items[i]; if (!f) return;
+  const st = state[f.id] ||= {};
+  st.wait = !st.wait;
+  const clip = document.querySelector(`.clip[data-i="${i}"]`);
+  clip.classList.toggle('waited', st.wait);
+  clip.querySelector('.act.vote').classList.toggle('on', st.wait);
+  renderEnd(); updateSide(); save();
+}
+
+function renderEnd() {
+  const picked = items.filter((f) => state[f.id]?.picked);
+  const secs = Math.round((Date.now() - startedAt) / 1000);
+  const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  const n = picked.length;
+  const w = waitCount(), vote = w > 0;
+  const what = [n && `${n} comment${n > 1 ? 's' : ''}`, vote && 'vote'].filter(Boolean).join(' + ');
+  $('end').innerHTML = `
+    <div class="check">✓</div>
+    <h2>You're all caught up</h2>
+    <div class="sub">${esc(review.title || 'Code review')}${review.pr ? ` · PR #${esc(review.pr)}` : ''}</div>
+    <div class="stats">
+      <div class="stat"><b>${items.length}</b><span>Reviewed</span></div>
+      <div class="stat hl"><b>${n}</b><span>Comments</span></div>
+      <div class="stat"><b>${items.length - n}</b><span>Skipped</span></div>
+      <div class="stat"><b>${time}</b><span>Time</span></div>
+    </div>
+    <div class="list-h">${n || vote ? 'Going to the PR' : 'Nothing picked'}</div>
+    <div class="list">${vote ? `<div class="pc vote"><div class="t">⏳ Vote: ${esc(voteLabel())}</div><div class="c">Set on the PR because ${w} finding${w > 1 ? 's are' : ' is'} marked.</div></div>` : ''}${n ? picked.map((f) => `
+      <button class="pc ${esc(f.severity)}" data-goto="${items.indexOf(f)}">
+        <div class="t">${esc(f.title)}</div>
+        <div class="f">${esc(f.file)}${f.line ? ':' + f.line : ''}</div>
+        <div class="c">${esc(state[f.id]?.comment ?? f.comment ?? f.body)}</div>
+      </button>`).join('') : vote ? '' : '<div class="empty">Scroll back up and tap the comment icon on findings worth posting.</div>'}</div>
+    <div class="actions">
+      <button class="ghost" id="toTop">↑ Top</button>
+      <button class="cta" id="finish">${what ? `Send ${what} to Claude` : 'Done · post nothing'}</button>
+    </div>
+    <div class="foot">Claude picks it up in the chat and posts only after you confirm there.</div>`;
+  $('finish').onclick = async () => { await save(true); showSent(n); };
+  $('toTop').onclick = () => scrollToClip(-1);
+  $('end').querySelectorAll('[data-goto]').forEach((b) => b.onclick = () => scrollToClip(+b.dataset.goto));
+}
+
+let saveTimer;
+function save(now) {
+  clearTimeout(saveTimer);
+  const run = () => fetch('/api/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      key: review.key, repo: review.repo, pr: review.pr, finished: !!now, vote: waitCount() ? 'waitForAuthor' : null,
+      decisions: items.map((f) => ({ id: f.id, file: f.file, line: f.line, liked: !!state[f.id]?.picked, wait: !!state[f.id]?.wait,
+        comment: state[f.id]?.comment ?? f.comment ?? f.body })),
+    }) }).catch(() => toast('Could not save decisions'));
+  if (now) return run();
+  saveTimer = setTimeout(run, 300);
+}
+
+function setPicked(i, value) {
+  const f = items[i]; if (!f) return;
+  const st = state[f.id] ||= {};
+  st.picked = value ?? !st.picked;
+  const clip = document.querySelector(`.clip[data-i="${i}"]`);
+  clip.classList.toggle('picked', st.picked);
+  clip.querySelector('.pick').classList.toggle('on', st.picked);
+  renderEnd(); updateSide(); save();
+}
+
+
+function openEditor(i) {
+  const f = items[i]; if (!f) return;
+  editing = i;
+  $('sheetTitle').textContent = `Comment · ${f.file}${f.line ? ':' + f.line : ''}`;
+  const d = $('draft');
+  d.value = state[f.id]?.comment ?? f.comment ?? f.body;
+  d.oninput = () => { (state[f.id] ||= {}).comment = d.value; save(); };
+  $('sheetAdd').textContent = state[f.id]?.picked ? 'Save' : 'Add to PR';
+  $('sheet').classList.add('open'); $('sheetBg').classList.add('open');
+  setTimeout(() => d.focus(), 250);
+}
+function closeSheet() { $('sheet').classList.remove('open'); $('sheetBg').classList.remove('open'); editing = null; }
+
+function scrollToClip(i) {
+  const clips = document.querySelectorAll('.clip');
+  clips[Math.max(0, Math.min(clips.length - 1, i + 1))]?.scrollIntoView({ behavior: 'smooth' });
+}
+
+let startedAt = Date.now();
+async function init() {
+  if (location.protocol === 'file:') {
+    $('feed').innerHTML = `<div class="err">This page only works through the server.<br><br>
+      Run <code>node server.js</code> and open <a href="http://localhost:4269">http://localhost:4269</a>.</div>`;
+    return;
+  }
+  try {
+    review = await (await fetch('/api/review')).json();
+    if (review.error) throw new Error(review.error);
+  } catch (e) { $('feed').innerHTML = `<div class="err">Cannot load findings: ${esc(e.message)}</div>`; return; }
+
+  watchForNewReview();
+
+  let prev = {};
+  try { prev = await (await fetch('/api/decisions')).json(); } catch { /* no saved decisions yet */ }
+  const sameReview = !prev.key || prev.key === review.key;
+  if (sameReview) for (const d of prev.decisions || []) state[d.id] = { picked: !!d.liked, wait: !!d.wait, comment: d.comment };
+  if (sameReview && prev.finished) {
+    return showWaiting((prev.decisions || []).filter((d) => d.liked).length);
+  }
+
+  const order = { blocker: 0, important: 1, nit: 2 };
+  items = (review.findings || []).map((f, i) => ({ id: f.id ?? String(i + 1), ...f }))
+    .sort((a, b) => (order[a.severity] ?? 1) - (order[b.severity] ?? 1));
+
+  renderSide();
+  $('feed').innerHTML = introHTML() + items.map(clipHTML).join('') + `<article class="clip"><div class="end" id="end"></div></article>`;
+  items.forEach((f, i) => {
+    const clip = document.querySelector(`.clip[data-i="${i}"]`);
+    if (state[f.id]?.picked) { clip.classList.add('picked'); clip.querySelector('.pick').classList.add('on'); }
+    if (state[f.id]?.wait) clip.classList.add('waited');
+  });
+  renderEnd();
+
+  const feed = $('feed');
+  const updateCurrent = () => {
+    if (waiting) return;
+    current = Math.min(items.length, Math.round(feed.scrollTop / Math.max(1, feed.clientHeight)) - 1);
+    const atEnd = current >= items.length;
+    if (atEnd && !updateCurrent.wasEnd) renderEnd(); // refresh time when arriving at the summary
+    updateCurrent.wasEnd = atEnd;
+    $('counter').textContent = atEnd || current < 0 ? '' : `${current + 1} / ${items.length}`;
+    updateSide();
+  };
+  feed.addEventListener('scroll', updateCurrent, { passive: true });
+  window.addEventListener('resize', updateCurrent);
+  updateCurrent();
+
+  feed.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="skip"]')) return scrollToClip(items.length);
+    const clip = e.target.closest('.clip'); if (!clip || clip.dataset.i === undefined) return;
+    const i = +clip.dataset.i;
+    if (e.target.closest('[data-act="pick"]')) return setPicked(i);
+    if (e.target.closest('[data-act="vote"]')) return toggleWait(i);
+  });
+  feed.addEventListener('dblclick', (e) => {
+    const clip = e.target.closest('.clip'); if (!clip || clip.dataset.i === undefined || e.target.closest('.rail')) return;
+    setPicked(+clip.dataset.i, true);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'TEXTAREA') { if (e.key === 'Escape') closeSheet(); return; }
+    if (waiting) return;
+    if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); scrollToClip(current + 1); }
+    else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); scrollToClip(current - 1); }
+    else if (e.key === 'l' || e.key === 'L') setPicked(current);
+    else if (e.key === 'w' || e.key === 'W') toggleWait(current);
+    else if (e.key === 's' || e.key === 'S' || e.key === 'End') { e.preventDefault(); scrollToClip(items.length); }
+    else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); openEditor(current); }
+    else if ((e.key === 'p' || e.key === 'P') && prUrl()) window.open(prUrl(items[current]), '_blank');
+    else if (e.key === 'Escape') closeSheet();
+  });
+  $('sheetBg').onclick = closeSheet; $('sheetClose').onclick = closeSheet;
+  $('sheetAdd').onclick = () => { const i = editing; closeSheet(); if (!state[items[i].id]?.picked) setPicked(i, true); };
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "code-tok",
+  "version": "0.1.0",
+  "description": "Code review as TikTok: scroll AI review findings in a vertical feed, pick the ones to post as PR comments (GitHub and Azure DevOps).",
+  "author": {
+    "name": "czaplickik",
+    "url": "https://github.com/czaplickik"
+  },
+  "homepage": "https://github.com/czaplickik/code-tok",
+  "repository": "https://github.com/czaplickik/code-tok",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "azure-devops",
+    "github",
+    "fun"
+  ],
+  "license": "MIT"
+}

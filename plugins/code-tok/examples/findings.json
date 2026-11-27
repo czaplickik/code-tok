@@ -1,0 +1,138 @@
+{
+  "title": "feat: checkout v2",
+  "repo": "acme/shop",
+  "pr": 42,
+  "url": "https://github.com/acme/shop/pull/42",
+  "author": {
+    "login": "octocat"
+  },
+  "sourceBranch": "feature/checkout-v2",
+  "targetBranch": "main",
+  "createdAt": "2026-11-25T09:30:00Z",
+  "stats": {
+    "files": 14,
+    "additions": 482,
+    "deletions": 97
+  },
+  "summary": "Rewrites checkout: adds payment retries, a new order filter endpoint, and recalculates cart totals client-side.",
+  "findings": [
+    {
+      "id": "1",
+      "file": "src/payments/charge.ts",
+      "line": 58,
+      "severity": "blocker",
+      "title": "Card charged twice on retry",
+      "change": "adds automatic payment retry after a Stripe timeout.",
+      "body": "Retry after a timeout sends a new request without an idempotency key, so the customer can be charged twice if the first request actually went through.",
+      "comment": "The retry after a timeout has no idempotency key, so a double charge is possible. Suggest generating the key once per order and passing it on every attempt.",
+      "snippet": "  for (let i = 0; i < 3; i++) {\n-   const res = await stripe.charges.create({ amount, source });\n+   const res = await stripe.charges.create({ amount, source }); // TODO idempotency\n    if (res.ok) return res;\n  }",
+      "blame": {
+        "login": "octocat",
+        "date": "2026-11-25T14:02:00Z",
+        "commit": "a1b2c3d4e5"
+      },
+      "tags": [
+        "idempotency",
+        "payments"
+      ]
+    },
+    {
+      "id": "2",
+      "file": "src/api/orders.ts",
+      "line": 112,
+      "severity": "blocker",
+      "title": "SQL injection in order filter",
+      "change": "new endpoint to filter orders by status.",
+      "body": "The `status` query param is interpolated straight into the SQL query.",
+      "comment": "`status` reaches SQL through string interpolation, which allows SQL injection. Please use a parameterized query.",
+      "snippet": "+ const rows = await db.query(\n+   `SELECT * FROM orders WHERE status = '${req.query.status}'`\n+ );",
+      "blame": {
+        "login": "octocat",
+        "date": "2026-11-26T09:13:00Z",
+        "commit": "b2c3d4e5f6"
+      },
+      "tags": [
+        "security",
+        "sqlinjection"
+      ]
+    },
+    {
+      "id": "3",
+      "file": "src/cart/useCart.ts",
+      "line": 23,
+      "severity": "important",
+      "title": "useEffect without cleanup races on cart change",
+      "change": "refetches the cart when the id changes.",
+      "body": "When the cart changes quickly, an older response can overwrite a newer one because the effect never cancels the previous fetch.",
+      "comment": "This effect doesn't cancel the previous fetch, so a stale response can overwrite the current cart. Consider an AbortController in the cleanup.",
+      "snippet": "  useEffect(() => {\n+   fetch(`/api/cart/${id}`).then(r => r.json()).then(setCart);\n  }, [id]);",
+      "blame": {
+        "login": "monalisa",
+        "date": "2026-10-03T11:00:00Z",
+        "commit": "c3d4e5f6a7"
+      },
+      "tags": [
+        "racecondition"
+      ]
+    },
+    {
+      "id": "4",
+      "file": "src/cart/total.ts",
+      "line": 9,
+      "severity": "important",
+      "title": "Prices computed with floats",
+      "change": "cart total is now rounded to two decimals.",
+      "body": "0.1 + 0.2 !== 0.3, so cart totals can be off by a cent. Compute in cents (integers) instead.",
+      "comment": "Float math can make totals off by a cent. Suggest storing and summing prices in cents as integers.",
+      "snippet": "- return items.reduce((s, i) => s + i.price * i.qty, 0);\n+ return items.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2);",
+      "blame": {
+        "login": "octocat",
+        "date": "2026-11-26T16:40:00Z",
+        "commit": "d4e5f6a7b8"
+      },
+      "tags": [
+        "precision",
+        "floats"
+      ]
+    },
+    {
+      "id": "5",
+      "file": "src/utils/format.ts",
+      "line": 3,
+      "severity": "nit",
+      "title": "`data2` doesn't say much",
+      "change": "extracts price formatting into a helper.",
+      "body": "`data2` is the formatted price. `formattedPrice` would read better.",
+      "comment": "Nit: `formattedPrice` would be clearer than `data2`.",
+      "snippet": "+ const data2 = formatPrice(data);",
+      "blame": {
+        "login": "hubot",
+        "date": "2024-02-14T08:00:00Z",
+        "commit": "e5f6a7b8c9"
+      },
+      "tags": [
+        "readability",
+        "naming"
+      ]
+    },
+    {
+      "id": "6",
+      "file": "src/components/CheckoutButton.tsx",
+      "line": 41,
+      "severity": "nit",
+      "title": "Leftover console.log",
+      "change": "checkout button submits the order directly.",
+      "body": "console.log('here') right before the order is submitted.",
+      "comment": "Leftover debug log, please remove.",
+      "snippet": "+ console.log('here');\n  await submitOrder(cart);",
+      "blame": {
+        "login": "octocat",
+        "date": "2026-11-27T10:00:00Z",
+        "commit": "f6a7b8c9d0"
+      },
+      "tags": [
+        "debug"
+      ]
+    }
+  ]
+}

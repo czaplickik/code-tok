@@ -1,0 +1,17 @@
+{
+  "name": "code-tok",
+  "owner": {
+    "name": "czaplickik",
+    "url": "https://github.com/czaplickik"
+  },
+  "metadata": {
+    "description": "CodeTok: code review as TikTok for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "code-tok",
+      "source": "./plugins/code-tok",
+      "description": "Code review as TikTok: scroll AI review findings and pick the ones to post as PR comments."
+    }
+  ]
+}
