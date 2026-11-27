@@ -9,7 +9,7 @@ A code review where the user scrolls through findings like TikTok videos. Pickin
 
 Write everything in the feed (titles, change, body, comment, tags) in English.
 
-The server, page and helper scripts ship with this plugin under `${CLAUDE_PLUGIN_ROOT}`. Paths below use it; quote them in shell commands since the path may contain spaces. Requires Node; `gh` for GitHub PRs, `az` with the `azure-devops` extension for Azure DevOps PRs.
+The server, page and helper scripts ship with this plugin under `${CLAUDE_PLUGIN_ROOT}`. Paths below use it; quote them in shell commands since the path may contain spaces. Requires Node and git; `gh` for GitHub PRs, `az` with the `azure-devops` extension for Azure DevOps PRs.
 
 ## 1. Review
 
@@ -37,8 +37,8 @@ Use `title`, `createdBy.displayName`, `createdBy.uniqueName`, `sourceRefName`, `
 **Diff.**
 - If the current folder is a clone of this repo (`git remote -v` shows the same `dev.azure.com/<org>/<project>/_git/<repo>`), `git fetch origin <sourceRefName> <targetRefName>`, then `git diff <targetCommit>...<sourceCommit>`, and `git blame` on `<sourceCommit>`.
 - Otherwise don't clone (git over HTTPS usually has no ADO credentials, and an `az` bearer token gets 403 on git). Use the helper, which goes through `az devops invoke`:
-  `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/ado_fetch.py" <org> <project> <repo> <id> <scratchpad>/ado/pr<id>`
-  It writes `pr.diff`, `meta.json` (head/base commits, changed files) and full `base/` and `head/` copies of each changed file. Read other repo files when needed with `az devops invoke --area git --resource items --route-parameters project=<project> repositoryId=<repo> --query-parameters path=<path> versionDescriptor.version=<head> versionDescriptor.versionType=commit includeContent=true`.
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/ado-fetch.js" <org> <project> <repo> <id> <scratchpad>/ado/pr<id>`
+  It writes `pr.diff`, `meta.json` (head/base commits, changed files, and `stats` with files/additions/deletions) and full `base/` and `head/` copies of each changed file. Read other repo files when needed with `az devops invoke --area git --resource items --route-parameters project=<project> repositoryId=<repo> --query-parameters path=<path> versionDescriptor.version=<head> versionDescriptor.versionType=commit includeContent=true`.
   Line numbers in findings refer to the `head/` file. For `blame`, use the last commit touching the file: `--resource commits --query-parameters searchCriteria.itemPath=<path> searchCriteria.itemVersion.version=<head> searchCriteria.itemVersion.versionType=commit searchCriteria.$top=1`.
 
 The `.code-tok/` folder goes in the clone, or in `<scratchpad>/ado/pr<id>` when there is none. Strip a leading UTF-8 BOM before parsing `az devops invoke` JSON output.
@@ -98,7 +98,7 @@ Write `.code-tok/findings.json` in the root of the reviewed repo. Schema (see `$
 
 The feed opens with an intro card built from the PR fields above; fill as many as you can, missing ones are just hidden.
 - GitHub: `gh pr view <nr> --json author,url,headRefName,baseRefName,createdAt,changedFiles,additions,deletions`.
-- Azure DevOps: `sourceRefName`, `targetRefName` and `creationDate` from the PR metadata; count `files`, `additions` and `deletions` from the diff (`pr.diff` from the helper: lines starting with `+`/`-`, excluding `+++`/`---`).
+- Azure DevOps: `sourceRefName`, `targetRefName` and `creationDate` from the PR metadata; take `stats` from the helper's `meta.json`.
 - Local diff: current branch and base branch, `git diff --shortstat` for stats, no `createdAt`.
 
 For a PR, take author and URL from `gh pr view <nr> --json author,url`. For a local diff, omit `pr`, `repo` and `url`, and set `author.login` to `git config user.name`.

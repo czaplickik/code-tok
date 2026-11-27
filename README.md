@@ -46,7 +46,7 @@ On the summary screen, **Send to Claude** hands your picks back to the chat. Not
 
 ## Requirements
 
-- Node.js (the feed is a zero-dependency local server)
+- Node.js (the feed is a zero-dependency local server) and git
 - GitHub: [`gh`](https://cli.github.com/), signed in
 - Azure DevOps: Azure CLI with the `azure-devops` extension, signed in (`az login --allow-no-subscriptions`)
 
