@@ -10,17 +10,9 @@ Works with **GitHub** and **Azure DevOps** pull requests, and with a plain local
 
 ![Intro card with PR title, author, branches, size and severity breakdown](docs/screenshots/01-intro.png)
 
-**A finding:** marked to be posted as a PR comment and as "waiting for author".
-
-![A finding card marked for a PR comment and "waiting for author"](docs/screenshots/02-finding.png)
-
 **Summary:** everything that will go to the PR, sent to Claude in one click.
 
 ![Summary screen listing the comments and vote going to the PR](docs/screenshots/03-summary.png)
-
-**After sending:** the feed clears and waits for the next review.
-
-![Waiting screen after sending: nothing left to scroll](docs/screenshots/04-sent.png)
 
 ## Install
 
