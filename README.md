@@ -6,9 +6,9 @@ Works with **GitHub** and **Azure DevOps** pull requests, and with a plain local
 
 ## Screenshots
 
-**Intro card:** what the PR is about before you start scrolling.
+**A finding:** marked to be posted as a PR comment and as "waiting for author".
 
-![Intro card with PR title, author, branches, size and severity breakdown](docs/screenshots/01-intro.png)
+![A finding card marked for a PR comment and "waiting for author"](docs/screenshots/02-finding.png)
 
 **Summary:** everything that will go to the PR, sent to Claude in one click.
 
